@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduPlan · Sistema de Planificación y Acreditación Institucional</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --azul:#0f4c81; --azul2:#1768ac; --teal:#06a0a8; --verde:#2e9e5b;
+    --ambar:#e0a528; --rojo:#d65745; --gris:#5b6675; --gris2:#8a94a3;
+    --bg:#f4f7fb; --card:#ffffff; --linea:#e3e9f2; --txt:#1d2733;
+    --sombra:0 1px 3px rgba(16,40,80,.08),0 6px 24px rgba(16,40,80,.06);
+    --sb:250px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5;font-size:14px}
+
+  /* ---------- LOGIN ---------- */
+  .login{position:fixed;inset:0;z-index:200;background:linear-gradient(135deg,#0f3a63,#0f4c81 50%,#0a2c4d);display:flex;align-items:center;justify-content:center;padding:20px}
+  .login.hide{display:none}
+  .login-card{background:#fff;border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.4);max-width:440px;width:100%;padding:34px;text-align:center;animation:fade .4s}
+  .login .lg{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--azul),var(--teal));display:inline-flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:14px}
+  .login h1{font-size:22px;color:var(--azul);font-weight:800}
+  .login .tg{font-size:12.5px;color:var(--gris);margin-bottom:22px}
+  .login .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--gris2);font-weight:700;text-align:left;margin-bottom:9px}
+  .roles{display:grid;gap:10px}
+  .role{display:flex;align-items:center;gap:12px;border:1.5px solid var(--linea);border-radius:12px;padding:13px 15px;cursor:pointer;text-align:left;transition:.15s;background:#fff}
+  .role:hover{border-color:var(--azul2);background:#f7fafe;transform:translateY(-2px)}
+  .role .ri{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;color:#fff}
+  .role b{font-size:13.5px;display:block}
+  .role span{font-size:11.5px;color:var(--gris)}
+  .login .ft{font-size:10.5px;color:var(--gris2);margin-top:18px}
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{position:fixed;top:0;left:0;width:var(--sb);height:100vh;background:linear-gradient(170deg,#0f3a63,#0f4c81 55%,#155a93);color:#fff;display:flex;flex-direction:column;z-index:60;overflow-y:auto}
+  .sb-brand{padding:17px 17px 14px;display:flex;align-items:center;gap:11px;border-bottom:1px solid rgba(255,255,255,.12)}
+  .sb-brand .logo{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;overflow:hidden}
+  .sb-brand .logo img{width:100%;height:100%;object-fit:cover}
+  .sb-brand h1{font-size:13.5px;font-weight:700;line-height:1.25}
+  .sb-brand p{font-size:10px;opacity:.75;margin-top:1px}
+  .sb-centro{padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.12)}
+  .sb-centro label{font-size:10px;text-transform:uppercase;letter-spacing:.6px;opacity:.7;font-weight:700;display:block;margin-bottom:6px}
+  .sb-centro select{width:100%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;padding:9px 10px;border-radius:9px;font-size:12.5px;font-family:inherit;cursor:pointer}
+  .sb-centro select option{color:#1d2733}
+  .sb-nav{padding:8px 10px 4px;flex:1}
+  .sb-nav .grp{font-size:9.5px;text-transform:uppercase;letter-spacing:.7px;opacity:.55;font-weight:700;padding:11px 10px 5px}
+  .sb-nav a{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:9px;color:#fff;cursor:pointer;font-size:12.5px;font-weight:500;opacity:.86;transition:.13s;margin-bottom:1px}
+  .sb-nav a:hover{background:rgba(255,255,255,.1);opacity:1}
+  .sb-nav a.active{background:rgba(255,255,255,.18);opacity:1;font-weight:600}
+  .sb-nav a .ic{width:18px;text-align:center;font-size:14px}
+  .sb-nav a.eje-link{font-size:11.5px;padding:6px 11px 6px 14px;opacity:.78}
+  .sb-nav a.eje-link .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .sb-user{padding:11px 14px;border-top:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:10px}
+  .sb-user .av{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+  .sb-user b{font-size:12px;display:block}.sb-user span{font-size:10px;opacity:.7}
+  .sb-user .out{margin-left:auto;cursor:pointer;opacity:.7;font-size:15px}.sb-user .out:hover{opacity:1}
+
+  /* ---------- MAIN ---------- */
+  .wrap{margin-left:var(--sb);min-height:100vh}
+  .topbar{background:var(--card);border-bottom:1px solid var(--linea);padding:11px 26px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:40}
+  .topbar .crumb{font-size:13px;color:var(--gris)}.topbar .crumb b{color:var(--azul);font-weight:700}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .scope{background:#eef3fa;color:var(--azul2);font-size:11.5px;font-weight:600;padding:5px 12px;border-radius:20px}
+  main{max-width:1180px;margin:0 auto;padding:24px 26px 60px}
+  .view{display:none;animation:fade .3s ease}.view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  h2.sec{font-size:20px;font-weight:700;margin-bottom:4px;color:var(--azul)}
+  .sub{color:var(--gris);font-size:13px;margin-bottom:20px;max-width:800px}
+  .card{background:var(--card);border:1px solid var(--linea);border-radius:14px;box-shadow:var(--sombra);padding:20px}
+  .grid{display:grid;gap:16px}
+
+  .flujo{display:flex;align-items:stretch;flex-wrap:wrap;margin-bottom:26px}
+  .flujo .paso{flex:1;min-width:140px;background:var(--card);border:2px solid var(--linea);border-radius:12px;padding:16px;text-align:center;cursor:pointer;transition:.18s}
+  .flujo .paso:hover{border-color:var(--teal);transform:translateY(-3px);box-shadow:var(--sombra)}
+  .flujo .paso .ic{font-size:25px;margin-bottom:6px}.flujo .paso h4{font-size:13px;color:var(--azul);margin-bottom:3px}.flujo .paso p{font-size:10.5px;color:var(--gris)}
+  .flecha{display:flex;align-items:center;color:var(--gris2);font-size:22px;padding:0 5px}
+
+  .ejes-grid{grid-template-columns:repeat(auto-fill,minmax(255px,1fr))}
+  .eje{cursor:pointer;border-top:4px solid var(--c);transition:.18s}
+  .eje:hover{transform:translateY(-3px);box-shadow:0 8px 26px rgba(16,40,80,.12)}
+  .eje .ehead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .eje .enum{width:32px;height:32px;border-radius:9px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;flex-shrink:0}
+  .eje h3{font-size:14.5px}
+  .eje .meta{display:flex;gap:14px;font-size:11px;color:var(--gris);margin-top:10px;border-top:1px dashed var(--linea);padding-top:9px}
+  .eje .meta b{color:var(--txt);font-size:13px}
+  .eje .goto{font-size:11px;color:var(--azul2);font-weight:600;margin-top:8px}
+  .chip{display:inline-block;font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:20px;background:#eef3fa;color:var(--azul2)}
+  .numbadge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-weight:800;font-size:11px;color:#fff}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .btn{background:var(--azul);color:#fff;border:none;padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{background:var(--azul2)}
+  .btn.alt{background:#fff;color:var(--azul);border:1.5px solid var(--linea)}.btn.alt:hover{border-color:var(--azul)}
+  .btn.sm{padding:6px 11px;font-size:12px}
+  .btn.teal{background:var(--teal)}.btn.teal:hover{background:#078a91}
+  select,input,textarea{font-family:inherit;font-size:13px;border:1.5px solid var(--linea);border-radius:8px;padding:8px 10px;width:100%;background:#fff;color:var(--txt)}
+  select:focus,input:focus,textarea:focus{outline:none;border-color:var(--azul2)}
+  .filtros{margin-left:auto;display:flex;gap:8px}.filtros select{width:auto;min-width:140px}
+
+  .tabla-wrap{overflow-x:auto;border:1px solid var(--linea);border-radius:12px;background:#fff}
+  table{border-collapse:collapse;width:100%;min-width:840px;font-size:12.5px}
+  th{background:#f0f4fa;text-align:left;padding:11px 12px;font-weight:600;color:var(--gris);font-size:11px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--linea);white-space:nowrap}
+  td{padding:11px 12px;border-bottom:1px solid var(--linea);vertical-align:top}
+  tr:last-child td{border-bottom:none}tr:hover td{background:#fafcff}
+  .pill{font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
+  .est-completado{background:#e3f5ea;color:var(--verde)}.est-en-progreso{background:#fff3da;color:#a9781a}
+  .est-pendiente{background:#f1f3f6;color:var(--gris)}.est-retrasado{background:#fbe6e2;color:var(--rojo)}
+  .est-activo{background:#e3f5ea;color:var(--verde)}.est-en-evaluación{background:#fff3da;color:#a9781a}
+  .prog{height:7px;background:#eef1f6;border-radius:6px;overflow:hidden;min-width:70px;margin-top:5px}
+  .prog i{display:block;height:100%;border-radius:6px}
+  .mini{font-size:10px;color:var(--gris2)}
+  .acc{display:flex;gap:5px}
+  .icbtn{border:none;background:#f1f4f9;border-radius:7px;width:28px;height:28px;cursor:pointer;font-size:13px;color:var(--gris)}
+  .icbtn:hover{background:#e2e8f1;color:var(--azul)}
+
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(155px,1fr));margin-bottom:18px}
+  .kpi{padding:17px}
+  .kpi .lbl{font-size:11px;color:var(--gris);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .kpi .val{font-size:27px;font-weight:800;color:var(--azul);margin:4px 0 2px;line-height:1}
+  .kpi .dt{font-size:11px;color:var(--gris2)}
+  .charts{grid-template-columns:1fr 1fr}
+  .chart-card h3{font-size:14px;margin-bottom:14px;color:var(--txt)}
+  .chart-box{position:relative;height:260px}
+  .dep-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--linea)}
+  .dep-row:last-child{border:none}.dep-row .nm{width:170px;font-size:12.5px;font-weight:600}
+  .dep-row .bar{flex:1;height:9px;background:#eef1f6;border-radius:6px;overflow:hidden}.dep-row .bar i{display:block;height:100%}
+  .dep-row .pc{width:42px;text-align:right;font-weight:700;font-size:12.5px}
+
+  .eje-hero{display:flex;align-items:center;gap:16px;padding:22px;border-radius:16px;color:#fff;margin-bottom:20px}
+  .eje-hero .big{width:54px;height:54px;border-radius:13px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800}
+  .eje-hero h2{font-size:22px;font-weight:800}.eje-hero p{font-size:12.5px;opacity:.9}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--linea);margin-bottom:18px;flex-wrap:wrap}
+  .tabs button{background:none;border:none;padding:11px 16px;font-size:13px;font-weight:600;color:var(--gris);cursor:pointer;border-bottom:3px solid transparent}
+  .tabs button.active{color:var(--azul);border-bottom-color:var(--azul)}
+  .tabpane{display:none}.tabpane.active{display:block}
+  .obj{padding:12px 14px;background:#f7fafe;border-radius:10px;margin-bottom:9px;border-left:3px solid var(--azul2)}.obj b{color:var(--azul);font-size:13px}
+  .proy-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+  .proy{padding:13px 14px;font-size:12.5px;display:flex;align-items:flex-start;gap:9px}
+  .proy .pn{width:22px;height:22px;border-radius:6px;background:#eef3fa;color:var(--azul2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0}
+
+  .docs-grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+  .doc{padding:16px;display:flex;flex-direction:column;gap:10px;border:1.5px dashed var(--linea);transition:.15s}
+  .doc.cargado{border-style:solid;border-color:#cfe6d6;background:#fbfefc}
+  .doc .dh{display:flex;align-items:flex-start;gap:10px}
+  .doc .dic{width:34px;height:34px;border-radius:9px;background:#eef3fa;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+  .doc.cargado .dic{background:#e3f5ea}
+  .doc h4{font-size:13px;line-height:1.3}.doc .dd{font-size:11px;color:var(--gris2)}
+  .doc .file{font-size:11.5px;background:#f1f4f9;border-radius:8px;padding:7px 10px;display:flex;align-items:center;gap:7px;color:var(--gris)}.doc .file b{color:var(--txt);font-weight:600;word-break:break-all}
+  .doc .st{font-size:10.5px;font-weight:700;padding:2px 9px;border-radius:20px;align-self:flex-start}
+  .st.ok{background:#e3f5ea;color:var(--verde)}.st.pend{background:#f1f3f6;color:var(--gris2)}
+  .doc-actions{margin-top:auto;display:flex;gap:7px}
+
+  /* CACES */
+  .gauge-wrap{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+  .gauge{position:relative;width:160px;height:160px;flex-shrink:0}
+  .gauge .lbl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .gauge .lbl b{font-size:34px;font-weight:800;color:var(--azul)}.gauge .lbl span{font-size:11px;color:var(--gris)}
+  .crit{margin-bottom:10px}
+  .crit-head{display:flex;align-items:center;gap:10px;cursor:pointer;padding:12px 14px;border-radius:11px;background:#fff;border:1px solid var(--linea)}
+  .crit-head:hover{border-color:var(--azul2)}
+  .crit-head .num{width:26px;height:26px;border-radius:7px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+  .crit-head h4{flex:1;font-size:13.5px}
+  .crit-head .pcv{font-weight:800;font-size:15px}
+  .crit-body{padding:6px 14px 0 50px;display:none}.crit.open .crit-body{display:block}
+  .ind-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--linea);font-size:12.5px}
+  .ind-row:last-child{border:none}.ind-row .ib{flex:1}
+  .ind-row .ist{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+
+  /* Gantt */
+  .gantt-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--linea);font-size:12px}
+  .gantt-row:last-child{border:none}
+  .gantt-lbl{width:200px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gantt-track{flex:1;position:relative;height:22px;background:#f4f7fb;border-radius:6px}
+  .gantt-bar{position:absolute;height:100%;border-radius:6px;display:flex;align-items:center;padding:0 7px;color:#fff;font-size:10px;font-weight:700;overflow:hidden}
+  .gantt-axis{display:flex;margin-left:210px;font-size:10px;color:var(--gris2);border-top:1px solid var(--linea);padding-top:4px}
+  .gantt-axis span{flex:1}
+
+  /* IA */
+  .ia-out{background:#f7fafe;border:1px solid var(--linea);border-radius:12px;padding:16px;margin-top:14px}
+  .ia-out .smart-line{font-size:14px;font-weight:600;color:var(--azul);background:#fff;border-left:3px solid var(--teal);padding:11px 13px;border-radius:8px;margin-bottom:12px}
+  .smartchk{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+  .smartchk span{font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px}
+  .sc-ok{background:#e3f5ea;color:var(--verde)}.sc-no{background:#fbe6e2;color:var(--rojo)}
+  .ia-sugs li{font-size:12.5px;margin:3px 0 3px 18px}
+
+  .modal{position:fixed;inset:0;background:rgba(15,30,55,.5);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:40px 16px;overflow-y:auto}
+  .modal.open{display:flex}
+  .modal-card{background:#fff;border-radius:16px;width:100%;max-width:680px;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:fade .25s}
+  .modal-head{padding:18px 22px;border-bottom:1px solid var(--linea);display:flex;align-items:center;gap:10px}
+  .modal-head h3{font-size:16px;color:var(--azul);flex:1}
+  .modal-body{padding:22px;display:grid;gap:14px;grid-template-columns:1fr 1fr}
+  .modal-body .full{grid-column:1/-1}
+  .modal-body label{font-size:11.5px;font-weight:600;color:var(--gris);display:block;margin-bottom:5px}
+  .modal-foot{padding:16px 22px;border-top:1px solid var(--linea);display:flex;gap:10px;justify-content:flex-end}
+  .close{background:none;border:none;font-size:24px;cursor:pointer;color:var(--gris2);line-height:1}
+  .detalle p{font-size:13.5px;color:var(--gris);line-height:1.6}
+  .empty{text-align:center;padding:36px;color:var(--gris2)}.empty .ic{font-size:32px;opacity:.5;margin-bottom:8px}
+  .hidden{display:none!important}
+  footer{text-align:center;color:var(--gris2);font-size:11px;padding:20px}
+
+  @media(max-width:880px){
+    :root{--sb:0px}
+    .sidebar{transform:translateX(-100%);transition:.25s;width:250px}.sidebar.open{transform:none}
+    .menu-btn{display:inline-flex!important}.charts{grid-template-columns:1fr}.modal-body{grid-template-columns:1fr}
+  }
+  .menu-btn{display:none;background:var(--azul);color:#fff;border:none;width:36px;height:36px;border-radius:9px;font-size:18px;cursor:pointer}
+
+  /* PRINT / informe */
+  #print-area{display:none}
+  @media print{
+    body *{visibility:hidden}
+    #print-area,#print-area *{visibility:visible}
+    #print-area{display:block;position:absolute;left:0;top:0;width:100%;padding:0}
+    .sidebar,.topbar,.wrap{display:none!important}
+  }
+  #print-area{font-size:12px;color:#000;padding:30px}
+  #print-area h1{font-size:20px;color:var(--azul);margin-bottom:4px}
+  #print-area h2{font-size:15px;color:var(--azul);margin:18px 0 8px;border-bottom:2px solid var(--azul);padding-bottom:4px}
+  #print-area .ph{display:flex;justify-content:space-between;border-bottom:3px solid var(--azul);padding-bottom:10px;margin-bottom:14px}
+  #print-area table{min-width:0;width:100%;font-size:10.5px}
+  #print-area th{background:#eef3fa;color:#0f4c81}
+  #print-area .pf{margin-top:30px;font-size:10px;color:#666;border-top:1px solid #ccc;padding-top:8px}
+  #print-area .sig{display:flex;justify-content:space-around;margin-top:50px;font-size:11px;text-align:center}
+  #print-area .sig div{border-top:1px solid #000;padding-top:6px;width:180px}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div class="login" id="login">
+  <div class="login-card">
+    <div class="lg" id="login-logo">🎓</div>
+    <h1 id="login-name">EduPlan</h1>
+    <p class="tg">Sistema de Planificación Estratégica y Acreditación Institucional · CACES</p>
+    <div class="lbl">Ingresá según tu rol</div>
+    <div class="roles" id="roles"></div>
+    <div class="ft">Demo de licitación · selección de rol simulada</div>
+  </div>
+</div>
+
+<!-- ============ SIDEBAR ============ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand"><div class="logo" id="sb-logo">🎓</div><div><h1 id="sb-name">EduPlan</h1><p>Planificación · Acreditación</p></div></div>
+  <div class="sb-centro"><label>Centro educativo</label><select id="centro-sel" onchange="setCentro(this.value)"></select></div>
+  <nav class="sb-nav" id="sbnav">
+    <a data-v="dash" class="active" onclick="go('dash')"><span class="ic">📊</span> Dashboard</a>
+    <a data-v="caces" onclick="go('caces')"><span class="ic">🏅</span> Acreditación CACES</a>
+    <a data-v="modelo" onclick="go('modelo')"><span class="ic">📘</span> Modelo de Gestión</a>
+    <a data-v="poa" onclick="go('poa')"><span class="ic">📋</span> Matriz POA</a>
+    <a data-v="gantt" onclick="go('gantt')"><span class="ic">📅</span> Cronograma</a>
+    <a data-v="comp" onclick="go('comp')"><span class="ic">📈</span> Comparativo sedes</a>
+    <a data-v="ia" onclick="go('ia')"><span class="ic">🤖</span> Asistente SMART</a>
+    <a data-v="centros" data-perm="manageCentros" onclick="go('centros')"><span class="ic">🏫</span> Centros Educativos</a>
+    <a data-v="informes" onclick="go('informes')"><span class="ic">📄</span> Informes</a>
+    <a data-v="config" data-perm="branding" onclick="go('config')"><span class="ic">⚙️</span> Branding</a>
+    <div class="grp">Ejes estratégicos</div>
+    <div id="sb-ejes"></div>
+  </nav>
+  <div class="sb-user"><div class="av" id="u-av">R</div><div><b id="u-name">—</b><span id="u-role">—</span></div><div class="out" title="Salir" onclick="logout()">⎋</div></div>
+</aside>
+
+<!-- ============ MAIN ============ -->
+<div class="wrap">
+  <div class="topbar">
+    <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+    <div class="crumb" id="crumb"><b>Dashboard</b></div>
+    <div class="right"><div class="scope" id="scope"></div></div>
+  </div>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section class="view active" id="v-dash">
+      <h2 class="sec">Dashboard de Seguimiento</h2>
+      <p class="sub">Vista ejecutiva del cumplimiento del POA y preparación para acreditación. Se filtra por el centro seleccionado.</p>
+      <div class="grid kpis" id="kpis"></div>
+      <div class="grid charts">
+        <div class="card chart-card"><h3>Avance promedio por eje</h3><div class="chart-box"><canvas id="ch-eje"></canvas></div></div>
+        <div class="card chart-card"><h3>Distribución por estado</h3><div class="chart-box"><canvas id="ch-est"></canvas></div></div>
+      </div>
+      <div class="card chart-card" style="margin-top:16px"><h3>Cumplimiento por departamento</h3><div id="dep-list"></div></div>
+      <div class="card chart-card" style="margin-top:16px"><h3>Presupuesto por eje (USD)</h3><div class="chart-box" style="height:230px"><canvas id="ch-pres"></canvas></div></div>
+    </section>
+
+    <!-- CACES -->
+    <section class="view" id="v-caces">
+      <h2 class="sec">Preparación para Acreditación CACES</h2>
+      <p class="sub">Mapeo automático de tu planificación (POA + evidencias) contra los criterios del Modelo de Evaluación. El índice combina avance de actividades y evidencias cargadas por eje.</p>
+      <div class="card" style="margin-bottom:18px"><div class="gauge-wrap">
+        <div class="gauge"><canvas id="ch-gauge"></canvas><div class="lbl"><b id="caces-pc">0%</b><span>preparación</span></div></div>
+        <div style="flex:1;min-width:240px">
+          <h3 style="font-size:15px;margin-bottom:6px" id="caces-titulo">Índice institucional de preparación</h3>
+          <p style="font-size:12.5px;color:var(--gris);margin-bottom:12px" id="caces-msg"></p>
+          <div class="grid kpis" id="caces-kpis" style="margin:0"></div>
+        </div>
+      </div></div>
+      <h3 style="font-size:15px;margin-bottom:10px;color:var(--azul)">Criterios de evaluación</h3>
+      <div id="crit-list"></div>
+    </section>
+
+    <!-- MODELO -->
+    <section class="view" id="v-modelo">
+      <h2 class="sec">Modelo de Gestión Institucional</h2>
+      <p class="sub">Cadena de planificación alineada al Modelo de Evaluación CACES. Clic en cada etapa o en un eje para acceder a su sección.</p>
+      <div class="flujo">
+        <div class="paso" onclick="infoFlujo('analisis')"><div class="ic">🔍</div><h4>Análisis Situacional</h4><p>Líneas base e informes</p></div>
+        <div class="flecha">→</div>
+        <div class="paso" onclick="infoFlujo('pedi')"><div class="ic">🎯</div><h4>PEDI 2024–2028</h4><p>Plan Estratégico</p></div>
+        <div class="flecha">→</div>
+        <div class="paso" onclick="infoFlujo('poa')"><div class="ic">📋</div><h4>POAs Anuales</h4><p>Por área y departamento</p></div>
+        <div class="flecha">→</div>
+        <div class="paso" onclick="infoFlujo('mejoras')"><div class="ic">📈</div><h4>Plan de Mejoras</h4><p>Seguimiento y evidencias</p></div>
+      </div>
+      <h2 class="sec" style="font-size:16px">Ejes y Objetivos Estratégicos del PEDI</h2>
+      <p class="sub">6 ejes · 8 objetivos estratégicos. Clic en un eje para entrar a su sección.</p>
+      <div class="grid ejes-grid" id="ejes-grid"></div>
+    </section>
+
+    <!-- MATRIZ POA -->
+    <section class="view" id="v-poa">
+      <h2 class="sec">Matriz POA — Plan Operativo Anual</h2>
+      <p class="sub">Actividades del plan operativo del centro seleccionado. Cada fila se vincula a un eje del PEDI y alimenta el dashboard y la acreditación.</p>
+      <div class="toolbar">
+        <button class="btn" data-perm="editPOA" onclick="abrirPOA()">＋ Nueva actividad</button>
+        <button class="btn alt sm" onclick="exportarCSV()">⬇ Exportar CSV</button>
+        <div class="filtros">
+          <select id="f-eje" onchange="renderPOA()"></select>
+          <select id="f-est" onchange="renderPOA()"><option value="">Todos los estados</option><option>Pendiente</option><option>En progreso</option><option>Completado</option><option>Retrasado</option></select>
+        </div>
+      </div>
+      <div class="tabla-wrap"><table>
+        <thead><tr><th>Eje</th><th>Departamento</th><th>Actividad</th><th>Indicador / Meta</th><th>Resp.</th><th>Presup.</th><th>Estado</th><th>Avance</th><th></th></tr></thead>
+        <tbody id="poa-body"></tbody>
+      </table></div>
+    </section>
+
+    <!-- GANTT -->
+    <section class="view" id="v-gantt">
+      <h2 class="sec">Cronograma Institucional (Gantt)</h2>
+      <p class="sub">Línea de tiempo de las actividades POA con semáforo de vencimientos según la fecha de hoy.</p>
+      <div class="card"><div id="gantt"></div></div>
+    </section>
+
+    <!-- COMPARATIVO -->
+    <section class="view" id="v-comp">
+      <h2 class="sec">Comparativo entre Sedes</h2>
+      <p class="sub">Benchmarking entre centros: avance, preparación CACES y ejecución presupuestaria.</p>
+      <div class="grid charts" style="margin-bottom:16px">
+        <div class="card chart-card"><h3>Avance y preparación CACES por sede</h3><div class="chart-box"><canvas id="ch-comp"></canvas></div></div>
+        <div class="card chart-card"><h3>Presupuesto: planificado vs ejecutado</h3><div class="chart-box"><canvas id="ch-presup"></canvas></div></div>
+      </div>
+      <div class="tabla-wrap"><table>
+        <thead><tr><th>Sede</th><th>Actividades</th><th>Avance</th><th>Prep. CACES</th><th>Presup. plan.</th><th>Ejecutado</th><th>% ejec.</th></tr></thead>
+        <tbody id="comp-body"></tbody>
+      </table></div>
+    </section>
+
+    <!-- IA SMART -->
+    <section class="view" id="v-ia">
+      <h2 class="sec">🤖 Asistente SMART de Planificación</h2>
+      <p class="sub">Convierte objetivos o actividades en redacción SMART (Específico, Medible, Alcanzable, Relevante, Temporal), detecta debilidades y sugiere actividades por eje.</p>
+      <div class="card">
+        <div class="grid" style="grid-template-columns:1fr 1fr;gap:14px">
+          <div><label style="font-size:11.5px;font-weight:600;color:var(--gris)">Eje estratégico</label><select id="ia-eje" style="margin-top:5px"></select></div>
+          <div><label style="font-size:11.5px;font-weight:600;color:var(--gris)">Línea base → Meta</label><input id="ia-meta" placeholder="Ej. 40% → 80%" style="margin-top:5px"></div>
+          <div class="full" style="grid-column:1/-1"><label style="font-size:11.5px;font-weight:600;color:var(--gris)">Tu objetivo / actividad (borrador)</label>
+            <textarea id="ia-in" rows="2" placeholder="Ej. capacitar a los docentes" style="margin-top:5px"></textarea></div>
+        </div>
+        <div style="margin-top:14px"><button class="btn teal" onclick="iaGenerar()">✨ Generar versión SMART</button></div>
+        <div id="ia-out"></div>
+      </div>
+    </section>
+
+    <!-- CENTROS -->
+    <section class="view" id="v-centros">
+      <h2 class="sec">Gestión de Centros Educativos</h2>
+      <p class="sub">Administrá institutos y sedes. Filtrá por ciudad o estado y entrá a un centro.</p>
+      <div class="toolbar">
+        <button class="btn" data-perm="manageCentros" onclick="abrirCentro()">＋ Nuevo centro</button>
+        <div class="filtros">
+          <select id="fc-ciudad" onchange="renderCentros()"></select>
+          <select id="fc-estado" onchange="renderCentros()"><option value="">Todos los estados</option><option>Activo</option><option>En evaluación</option></select>
+        </div>
+      </div>
+      <div class="grid kpis" id="centros-kpis" style="margin-bottom:18px"></div>
+      <div class="tabla-wrap"><table>
+        <thead><tr><th>Centro</th><th>Ciudad</th><th>Carreras</th><th>Estudiantes</th><th>Activ. POA</th><th>Avance</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="centros-body"></tbody>
+      </table></div>
+    </section>
+
+    <!-- INFORMES -->
+    <section class="view" id="v-informes">
+      <h2 class="sec">Generación de Informes Oficiales</h2>
+      <p class="sub">Generá con un clic los documentos para rendición de cuentas y acreditación. Se abren listos para imprimir o guardar como PDF.</p>
+      <div class="grid ejes-grid">
+        <div class="card"><h3 style="color:var(--azul);font-size:15px;margin-bottom:6px">📈 Informe de Avance de POA</h3><p style="font-size:12.5px;color:var(--gris);margin-bottom:14px">Estado de cumplimiento intermedio por eje y departamento.</p><button class="btn" onclick="informe('avance')">Generar PDF</button></div>
+        <div class="card"><h3 style="color:var(--azul);font-size:15px;margin-bottom:6px">✅ Informe Final de POA</h3><p style="font-size:12.5px;color:var(--gris);margin-bottom:14px">Cierre del periodo con resultados y presupuesto ejecutado.</p><button class="btn" onclick="informe('final')">Generar PDF</button></div>
+        <div class="card"><h3 style="color:var(--azul);font-size:15px;margin-bottom:6px">🔧 Plan de Mejoras</h3><p style="font-size:12.5px;color:var(--gris);margin-bottom:14px">Acciones correctivas para actividades pendientes/retrasadas.</p><button class="btn" onclick="informe('mejoras')">Generar PDF</button></div>
+        <div class="card"><h3 style="color:var(--azul);font-size:15px;margin-bottom:6px">🏅 Reporte de Acreditación CACES</h3><p style="font-size:12.5px;color:var(--gris);margin-bottom:14px">Índice de preparación y estado por criterio.</p><button class="btn" onclick="informe('caces')">Generar PDF</button></div>
+      </div>
+    </section>
+
+    <!-- CONFIG / BRANDING -->
+    <section class="view" id="v-config">
+      <h2 class="sec">Branding de la Institución</h2>
+      <p class="sub">Personalizá el sistema con la identidad del cliente para la demo y el uso real.</p>
+      <div class="card" style="max-width:520px">
+        <div style="display:grid;gap:14px">
+          <div><label style="font-size:11.5px;font-weight:600;color:var(--gris)">Nombre institucional</label><input id="b-name" placeholder="Ej. Instituto Superior Tecnológico…" style="margin-top:5px"></div>
+          <div><label style="font-size:11.5px;font-weight:600;color:var(--gris)">Color principal</label><br><input id="b-color" type="color" value="#0f4c81" style="width:60px;height:38px;padding:3px;margin-top:5px;cursor:pointer"></div>
+          <div><label style="font-size:11.5px;font-weight:600;color:var(--gris)">Logo</label><br><button class="btn alt sm" style="margin-top:5px" onclick="document.getElementById('logoinput').click()">⬆ Subir logo</button> <span id="logo-name" class="mini"></span></div>
+          <div style="display:flex;gap:10px"><button class="btn" onclick="aplicarBranding()">Aplicar</button><button class="btn alt" onclick="resetBranding()">Restablecer</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EJE -->
+    <section class="view" id="v-eje">
+      <div class="eje-hero" id="eje-hero"></div>
+      <div class="tabs">
+        <button class="active" onclick="ejeTab('obj',this)">Objetivos</button>
+        <button onclick="ejeTab('proy',this)">Proyectos</button>
+        <button onclick="ejeTab('act',this)">Actividades POA</button>
+        <button onclick="ejeTab('doc',this)">📎 Documentación</button>
+      </div>
+      <div class="tabpane active" id="tp-obj"></div>
+      <div class="tabpane" id="tp-proy"><div class="grid proy-grid" id="proy-grid"></div></div>
+      <div class="tabpane" id="tp-act"><div class="tabla-wrap"><table>
+        <thead><tr><th>Departamento</th><th>Actividad</th><th>Indicador / Meta</th><th>Estado</th><th>Avance</th></tr></thead>
+        <tbody id="eje-act-body"></tbody></table></div></div>
+      <div class="tabpane" id="tp-doc"><p class="sub" id="doc-intro"></p><div class="grid docs-grid" id="docs-grid"></div></div>
+    </section>
+
+    <footer>EduPlan · MVP de demostración · Modelo de Gestión para Educación Superior Tecnológica</footer>
+  </main>
+</div>
+
+<input type="file" id="fileinput" style="display:none">
+<input type="file" id="logoinput" accept="image/*" style="display:none">
+<div id="print-area"></div>
+
+<!-- MODAL POA -->
+<div class="modal" id="modal-poa"><div class="modal-card">
+  <div class="modal-head"><h3 id="poa-tit">Nueva actividad POA</h3><button class="close" onclick="cerrar('modal-poa')">×</button></div>
+  <div class="modal-body">
+    <div><label>Eje estratégico</label><select id="m-eje"></select></div>
+    <div><label>Departamento / Área</label><input id="m-dep" placeholder="Ej. Prácticas Preprofesionales"></div>
+    <div class="full"><label>Objetivo operativo (proyecto)</label><input id="m-obj" placeholder="Ej. Organización de prácticas"></div>
+    <div class="full"><label>Actividad</label><textarea id="m-act" rows="2" placeholder="Acción concreta"></textarea></div>
+    <div><label>Indicador</label><input id="m-ind" placeholder="Ej. # docentes capacitados / total"></div>
+    <div><label>Meta</label><input id="m-meta" placeholder="Ej. 80%"></div>
+    <div><label>Medio de verificación</label><input id="m-mv" placeholder="Ej. Informe final, actas"></div>
+    <div><label>Responsable</label><input id="m-resp" placeholder="Ej. C. Chamorro"></div>
+    <div><label>Fecha inicio</label><input id="m-fi" type="date"></div>
+    <div><label>Fecha fin</label><input id="m-ff" type="date"></div>
+    <div><label>Presupuesto (USD)</label><input id="m-pres" type="number" min="0" value="0"></div>
+    <div><label>Ejecutado (USD)</label><input id="m-prese" type="number" min="0" value="0"></div>
+    <div><label>Estado</label><select id="m-est"><option>Pendiente</option><option>En progreso</option><option>Completado</option><option>Retrasado</option></select></div>
+    <div><label>Avance: <b id="m-av-lbl">0%</b></label><input id="m-av" type="range" min="0" max="100" step="5" value="0" oninput="document.getElementById('m-av-lbl').textContent=this.value+'%'"></div>
+  </div>
+  <div class="modal-foot"><button class="btn alt" onclick="cerrar('modal-poa')">Cancelar</button><button class="btn" onclick="guardarPOA()">Guardar</button></div>
+</div></div>
+
+<!-- MODAL CENTRO -->
+<div class="modal" id="modal-centro"><div class="modal-card">
+  <div class="modal-head"><h3>Nuevo centro educativo</h3><button class="close" onclick="cerrar('modal-centro')">×</button></div>
+  <div class="modal-body">
+    <div class="full"><label>Nombre del instituto / sede</label><input id="c-nombre" placeholder="Ej. ITS Mentores – Sede Cuenca"></div>
+    <div><label>Ciudad</label><input id="c-ciudad" placeholder="Ej. Cuenca"></div>
+    <div><label>Estado</label><select id="c-estado"><option>Activo</option><option>En evaluación</option></select></div>
+    <div><label>N° de carreras</label><input id="c-carreras" type="number" min="0" value="0"></div>
+    <div><label>N° de estudiantes</label><input id="c-est" type="number" min="0" value="0"></div>
+  </div>
+  <div class="modal-foot"><button class="btn alt" onclick="cerrar('modal-centro')">Cancelar</button><button class="btn" onclick="guardarCentro()">Guardar</button></div>
+</div></div>
+
+<!-- MODAL INFO -->
+<div class="modal" id="modal-info"><div class="modal-card">
+  <div class="modal-head"><h3 id="info-tit"></h3><button class="close" onclick="cerrar('modal-info')">×</button></div>
+  <div class="modal-body" style="display:block"><div id="info-body" class="detalle"></div></div>
+</div></div>
+
+<script>
+/* ===================== MODELO PEDI ===================== */
+const EJES=[
+ {n:1,nombre:"Organización",color:"#0f4c81",objetivos:["O.E.1: Fortalecer los procesos administrativos que respalden las operaciones académicas y de servicio.","O.E.2: Fortalecer la gestión administrativa y de bienestar de la comunidad institucional."],proyectos:["Planificación estratégica y operativa","Ética y transparencia","Aseguramiento interno de la calidad","Sistema informático de gestión","Selección y contratación de personal administrativo","Gestión documental y archivo","Promoción y publicidad institucional","Relaciones interinstitucionales","Bienestar psicológico","Igualdad de oportunidades"]},
+ {n:2,nombre:"Infraestructura",color:"#1768ac",objetivos:["O.E.3: Fortalecer la infraestructura institucional para un entorno propicio de aprendizaje e investigación."],proyectos:["Puestos de trabajo para profesores","Ancho de banda y conectividad","Equipos informáticos","Espacios de recreación","Cloud Working","Laboratorios y talleres","Mantenimiento institucional","Seguridad y salud ocupacional"]},
+ {n:3,nombre:"Profesores",color:"#06a0a8",objetivos:["O.E.4: Fortalecer el proceso docente para mejorar la calidad de la enseñanza y el desarrollo integral de los estudiantes."],proyectos:["Selección y contratación docente","Titularidad y carga horaria","Evaluación del desempeño docente","Plan de formación y capacitación"]},
+ {n:4,nombre:"Docencia – Estudiantes",color:"#2e9e5b",objetivos:["O.E.5: Fortalecer el proceso académico para garantizar la excelencia en la formación.","O.E.6: Ampliar la oferta académica de tercer y cuarto nivel tecnológico."],proyectos:["Actualización de PEA por áreas","Publicaciones docentes","Afinidad formación-docencia","Seguimiento del currículo","Modelo educativo","Seguimiento a graduados","Procesos de titulación","Habilidades blandas y sostenibilidad","Prácticas preprofesionales","Mérito académico estudiantil","Nuevas carreras y posgrado","Educación en línea y a distancia"]},
+ {n:5,nombre:"I+D Investigación",color:"#e0a528",objetivos:["O.E.7: Incrementar la producción de I+D impulsando proyectos que contribuyan al conocimiento y la innovación."],proyectos:["Plan de investigación y desarrollo","Proyectos de investigación específica","Publicaciones y eventos científicos"]},
+ {n:6,nombre:"Vinculación con la Sociedad",color:"#d65745",objetivos:["O.E.8: Fortalecer la participación de la institución en la sociedad y el desarrollo social, económico y cultural."],proyectos:["Planificación integral de vinculación","Entrenamiento especializado","Presencia institucional en la comunidad"]}
+];
+const FLUJO={
+ analisis:{t:"🔍 Análisis Situacional",h:"Punto de partida. Líneas base: Informe de Evaluación 2021 y PEDI anterior, más informes de seguimiento de POAs, graduados, estudiantes y evaluación docente."},
+ pedi:{t:"🎯 PEDI 2024–2028",h:"Define 6 ejes, 8 objetivos estratégicos y los proyectos. Una estrategia por área estratégica y criterio CACES. Base que se copia hacia los POAs."},
+ poa:{t:"📋 POAs Anuales",h:"Aterrizan el PEDI cada año. Cada función sustantiva y departamento elabora su POA con actividades, indicadores, metas, presupuesto, responsables y medios de verificación."},
+ mejoras:{t:"📈 Plan de Mejoras",h:"A partir del seguimiento se genera el plan de mejoras anual y las evidencias para rendición de cuentas y acreditación CACES."}
+};
+const DOCS_STD=[
+ {id:"diag",ic:"🔍",t:"Diagnóstico / Análisis situacional",d:"Deficiencias detectadas en el eje"},
+ {id:"pedi",ic:"🎯",t:"Objetivos y estrategias (PEDI)",d:"Extracto del PEDI para el eje"},
+ {id:"poa",ic:"📋",t:"Matriz POA del eje",d:"Plan operativo del año en curso"},
+ {id:"avance",ic:"📈",t:"Informe de avance",d:"Seguimiento intermedio del POA"},
+ {id:"final",ic:"✅",t:"Informe final",d:"Cumplimiento al cierre del periodo"},
+ {id:"mejoras",ic:"🔧",t:"Plan de mejoras",d:"Acciones correctivas del eje"},
+ {id:"evid",ic:"📎",t:"Evidencias / medios de verificación",d:"Actas, fotos, certificados, registros"}
+];
+/* CACES: criterios mapeados a ejes, con subcriterios/indicadores */
+const CACES=[
+ {eje:1,nombre:"Organización y Planificación",ind:["Planificación estratégica y operativa","Ética y transparencia institucional","Aseguramiento interno de la calidad","Sistemas de información y gestión"]},
+ {eje:2,nombre:"Infraestructura y Equipamiento",ind:["Suficiencia de laboratorios y talleres","Conectividad y equipos informáticos","Espacios físicos y mantenimiento","Seguridad y salud ocupacional"]},
+ {eje:3,nombre:"Personal Académico",ind:["Selección y titularidad docente","Evaluación integral del desempeño","Formación y capacitación","Afinidad formación-cátedra"]},
+ {eje:4,nombre:"Estudiantes y Docencia",ind:["Currículo y modelo educativo","Prácticas preprofesionales","Seguimiento a graduados","Bienestar y mérito estudiantil","Procesos de titulación"]},
+ {eje:5,nombre:"Investigación e Innovación",ind:["Plan de investigación y desarrollo","Ejecución de proyectos","Producción científica y eventos"]},
+ {eje:6,nombre:"Vinculación con la Sociedad",ind:["Planificación de vinculación","Programas y proyectos ejecutados","Impacto en la comunidad"]}
+];
+
+/* ===================== DATOS ===================== */
+let CENTROS=[
+ {id:"c1",nombre:"ITS Mentores – Sede Quito",ciudad:"Quito",estado:"Activo",carreras:8,est:1240},
+ {id:"c2",nombre:"ITS Mentores – Sede Guayaquil",ciudad:"Guayaquil",estado:"Activo",carreras:6,est:980},
+ {id:"c3",nombre:"Instituto Japón",ciudad:"Quito",estado:"En evaluación",carreras:5,est:610}
+];
+let POAS=[
+ {centro:"c1",eje:4,dep:"Prácticas Preprofesionales",obj:"Organización de prácticas preprofesionales",act:"Inducción a estudiantes y convenios con instituciones receptoras",ind:"# estudiantes en prácticas / matriculados",meta:"90%",mv:"Actas, oficios, bitácoras",resp:"C. Chamorro",fi:"2026-01-15",ff:"2026-06-30",pres:2200,prese:1400,est:"En progreso",av:65},
+ {centro:"c1",eje:3,dep:"Talento Humano",obj:"Plan de formación y capacitación",act:"Capacitación docente en metodologías y estrategias didácticas",ind:"# docentes capacitados / total",meta:"80%",mv:"Certificados, registro",resp:"R. Vásquez",fi:"2026-02-01",ff:"2026-05-30",pres:1500,prese:1500,est:"Completado",av:100},
+ {centro:"c1",eje:1,dep:"Planificación",obj:"Planificación estratégica y operativa",act:"Elaboración y socialización de POAs departamentales",ind:"# POAs aprobados / departamentos",meta:"100%",mv:"POAs firmados",resp:"Dir. Planificación",fi:"2026-01-10",ff:"2026-03-15",pres:300,prese:200,est:"En progreso",av:50},
+ {centro:"c1",eje:5,dep:"Investigación",obj:"Proyectos de investigación específica",act:"Ejecución de 2 proyectos de investigación aplicada",ind:"# proyectos ejecutados",meta:"2 proyectos",mv:"Informes",resp:"Coord. I+D",fi:"2026-03-01",ff:"2026-11-30",pres:4000,prese:300,est:"Pendiente",av:10},
+ {centro:"c2",eje:6,dep:"Vinculación",obj:"Entrenamiento especializado",act:"Programa de seguridad industrial con empresa aliada",ind:"# beneficiarios",meta:"120 personas",mv:"Listados, certificados",resp:"Coord. Vinculación",fi:"2026-02-15",ff:"2026-08-30",pres:1800,prese:700,est:"En progreso",av:40},
+ {centro:"c2",eje:2,dep:"TICs",obj:"Ancho de banda y conectividad",act:"Ampliación de conectividad en laboratorios",ind:"Mbps disponibles",meta:"300 Mbps",mv:"Contrato, pruebas",resp:"Coord. TICs",fi:"2026-01-20",ff:"2026-04-30",pres:3500,prese:900,est:"Retrasado",av:25},
+ {centro:"c2",eje:4,dep:"Bienestar Estudiantil",obj:"Seguimiento a graduados",act:"Encuesta de inserción laboral a graduados 2024",ind:"% graduados encuestados",meta:"70%",mv:"Informe de graduados",resp:"Bienestar",fi:"2026-02-01",ff:"2026-05-15",pres:200,prese:200,est:"Completado",av:100},
+ {centro:"c3",eje:1,dep:"Marketing",obj:"Promoción y publicidad institucional",act:"Campaña de admisiones periodo 2026",ind:"# postulantes",meta:"+15%",mv:"Reportes de campaña",resp:"Marketing",fi:"2026-04-01",ff:"2026-09-30",pres:2500,prese:0,est:"Pendiente",av:0},
+ {centro:"c3",eje:3,dep:"Académico",obj:"Evaluación del desempeño docente",act:"Aplicación de evaluación integral 360° a docentes",ind:"% docentes evaluados",meta:"100%",mv:"Informe de evaluación docente",resp:"Vicerrectorado",fi:"2026-03-01",ff:"2026-07-30",pres:800,prese:350,est:"En progreso",av:55}
+];
+let DOCMAP={};
+let BRANDING={name:"EduPlan",color:"#0f4c81",logo:null};
+
+/* roles y permisos */
+const ROLES={
+ rector:{nombre:"Rector / Autoridad",ic:"👔",color:"#0f4c81",perms:{editPOA:true,manageCentros:true,branding:true}},
+ vice:{nombre:"Vicerrectorado",ic:"🎓",color:"#1768ac",perms:{editPOA:true,manageCentros:true,branding:true}},
+ coord:{nombre:"Coordinador de Área",ic:"🧑‍🏫",color:"#06a0a8",perms:{editPOA:true,manageCentros:false,branding:false}},
+ auditor:{nombre:"Auditor / CACES",ic:"🔎",color:"#5b6675",perms:{editPOA:false,manageCentros:false,branding:false}}
+};
+let usuario=null;
+
+const COLEST={"Completado":"#2e9e5b","En progreso":"#e0a528","Pendiente":"#8a94a3","Retrasado":"#d65745"};
+let centroActivo="",editPOA=null,ejeActivo=null,charts={},uploadTarget=null;
+
+/* ===================== PERSISTENCIA ===================== */
+function save(){try{localStorage.setItem('eduplan',JSON.stringify({CENTROS,POAS,DOCMAP,BRANDING,centroActivo}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem('eduplan'));if(d){CENTROS=d.CENTROS||CENTROS;POAS=d.POAS||POAS;DOCMAP=d.DOCMAP||{};BRANDING=d.BRANDING||BRANDING;centroActivo=d.centroActivo||"";}}catch(e){}}
+
+/* ===================== HELPERS ===================== */
+const poasFiltradas=()=>POAS.filter(p=>!centroActivo||p.centro===centroActivo);
+const nombreCentro=id=>{const c=CENTROS.find(x=>x.id===id);return c?c.nombre:id;};
+const can=p=>usuario&&ROLES[usuario.rol].perms[p];
+function prepEje(eje,centroId){ // % preparación CACES de un eje
+  const ps=POAS.filter(p=>p.eje===eje&&(!centroId||p.centro===centroId));
+  const av=ps.length?ps.reduce((s,p)=>s+p.av,0)/ps.length:0;
+  let docs=0;if(centroId){DOCS_STD.forEach(d=>{if(DOCMAP[`${centroId}|${eje}|${d.id}`])docs++;});docs=docs/DOCS_STD.length*100;}
+  return Math.round(centroId?(av*0.6+docs*0.4):av);
+}
+
+/* ===================== LOGIN ===================== */
+function renderLogin(){
+  document.getElementById('roles').innerHTML=Object.entries(ROLES).map(([k,r])=>`
+   <div class="role" onclick="login('${k}')"><div class="ri" style="background:${r.color}">${r.ic}</div>
+   <div><b>${r.nombre}</b><span>${permLabel(r.perms)}</span></div></div>`).join('');
+  document.getElementById('login-name').textContent=BRANDING.name;
+  document.getElementById('login-logo').innerHTML=BRANDING.logo?`<img src="${BRANDING.logo}" style="width:100%;height:100%;object-fit:cover;border-radius:16px">`:'🎓';
+}
+function permLabel(p){return p.editPOA?(p.manageCentros?'Acceso total':'Edita planificación'):'Solo lectura (auditoría)';}
+function login(rol){
+  usuario={rol};const r=ROLES[rol];
+  document.getElementById('login').classList.add('hide');
+  document.getElementById('u-name').textContent=r.nombre;
+  document.getElementById('u-role').textContent=permLabel(r.perms);
+  document.getElementById('u-av').textContent=r.ic;
+  applyRole();go('dash');
+}
+function logout(){usuario=null;document.getElementById('login').classList.remove('hide');}
+function applyRole(){
+  document.querySelectorAll('[data-perm]').forEach(el=>{el.classList.toggle('hidden',!can(el.dataset.perm));});
+  renderPOA();renderEjesGrid();
+}
+
+/* ===================== NAV ===================== */
+function go(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  document.getElementById('v-'+v).classList.add('active');
+  document.querySelectorAll('.sb-nav a').forEach(a=>a.classList.toggle('active',a.dataset.v===v));
+  const L={dash:'Dashboard',caces:'Acreditación CACES',modelo:'Modelo de Gestión',poa:'Matriz POA',gantt:'Cronograma',comp:'Comparativo sedes',ia:'Asistente SMART',centros:'Centros Educativos',informes:'Informes',config:'Branding',eje:'Eje'};
+  document.getElementById('crumb').innerHTML='<b>'+(L[v]||'')+'</b>';
+  document.getElementById('sidebar').classList.remove('open');
+  if(v==='dash')renderDash();if(v==='caces')renderCACES();if(v==='poa')renderPOA();
+  if(v==='gantt')renderGantt();if(v==='comp')renderComp();if(v==='centros')renderCentros();
+  window.scrollTo(0,0);
+}
+function setCentro(id){
+  centroActivo=id;save();
+  document.getElementById('scope').textContent=id?('🏫 '+nombreCentro(id)):'🏫 Todos los centros';
+  renderDash();renderCACES();renderPOA();renderEjesGrid();renderCentros();renderGantt();
+  if(ejeActivo!==null&&document.getElementById('v-eje').classList.contains('active'))abrirEje(ejeActivo);
+}
+
+/* ===================== MODELO / EJES ===================== */
+function renderEjesGrid(){
+  const cnt={};poasFiltradas().forEach(p=>cnt[p.eje]=(cnt[p.eje]||0)+1);
+  document.getElementById('ejes-grid').innerHTML=EJES.map(e=>`
+    <div class="card eje" style="--c:${e.color}" onclick="abrirEje(${e.n})">
+      <div class="ehead"><div class="enum">${e.n}</div><h3>${e.nombre}</h3></div>
+      <span class="chip">${e.objetivos.length} objetivo${e.objetivos.length>1?'s':''}</span>
+      <div class="meta"><span><b>${e.proyectos.length}</b> proyectos</span><span><b>${cnt[e.n]||0}</b> en POA</span></div>
+      <div class="goto">Entrar al eje →</div></div>`).join('');
+}
+function renderSidebarEjes(){document.getElementById('sb-ejes').innerHTML=EJES.map(e=>`<a class="eje-link" onclick="abrirEje(${e.n})"><span class="dot" style="background:${e.color}"></span> ${e.n}. ${e.nombre}</a>`).join('');}
+function abrirEje(n){
+  ejeActivo=n;const e=EJES.find(x=>x.n===n);go('eje');
+  document.getElementById('crumb').innerHTML='<b>Modelo</b> › '+e.nombre;
+  const hero=document.getElementById('eje-hero');
+  hero.style.background=`linear-gradient(120deg,${e.color},${shade(e.color,-18)})`;
+  hero.innerHTML=`<div class="big">${e.n}</div><div><h2>${e.nombre}</h2><p>${e.objetivos.length} objetivo(s) · ${e.proyectos.length} proyectos · Prep. CACES ${prepEje(n,centroActivo||null)}%</p></div>`;
+  document.getElementById('tp-obj').innerHTML=e.objetivos.map(o=>`<div class="obj"><b>${o}</b></div>`).join('');
+  document.getElementById('proy-grid').innerHTML=e.proyectos.map((p,i)=>`<div class="card proy"><div class="pn">${i+1}</div><div>${p}</div></div>`).join('');
+  const acts=poasFiltradas().filter(p=>p.eje===n);
+  document.getElementById('eje-act-body').innerHTML=acts.length?acts.map(p=>`<tr><td><b>${p.dep}</b></td><td style="max-width:240px">${p.act}</td><td>${p.ind}<div class="mini">Meta: ${p.meta}</div></td><td><span class="pill est-${cls(p.est)}">${p.est}</span></td><td><b>${p.av}%</b><div class="prog"><i style="width:${p.av}%;background:${COLEST[p.est]}"></i></div></td></tr>`).join(''):`<tr><td colspan="5"><div class="empty">Sin actividades POA en este eje.</div></td></tr>`;
+  renderDocs();ejeTab('obj',document.querySelector('.tabs button'));
+}
+function ejeTab(t,btn){document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.tabpane').forEach(p=>p.classList.remove('active'));document.getElementById('tp-'+t).classList.add('active');}
+function renderDocs(){
+  const intro=document.getElementById('doc-intro'),grid=document.getElementById('docs-grid');
+  if(!centroActivo){intro.textContent='Seleccioná un centro educativo en la barra lateral para gestionar la documentación de este eje.';grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="ic">🏫</div>Elegí un centro para cargar documentos.</div>`;return;}
+  intro.innerHTML=`Documentación estandarizada para <b>${nombreCentro(centroActivo)}</b>. Misma estructura para todos los ejes.`;
+  grid.innerHTML=DOCS_STD.map(d=>{const k=`${centroActivo}|${ejeActivo}|${d.id}`,f=DOCMAP[k];
+    return `<div class="card doc ${f?'cargado':''}"><div class="dh"><div class="dic">${d.ic}</div><div><h4>${d.t}</h4><div class="dd">${d.d}</div></div></div>
+      ${f?`<div class="file">📄 <b>${f.name}</b></div><span class="st ok">✓ Cargado · ${f.fecha}</span>`:`<span class="st pend">Pendiente</span>`}
+      <div class="doc-actions">${can('editPOA')?`<button class="btn sm ${f?'alt':''}" onclick="subirDoc('${d.id}')">${f?'Reemplazar':'⬆ Cargar'}</button>${f?`<button class="btn alt sm" onclick="quitarDoc('${d.id}')">Quitar</button>`:''}`:`<span class="mini">Solo lectura</span>`}</div></div>`;}).join('');
+}
+function subirDoc(id){uploadTarget={c:centroActivo,e:ejeActivo,d:id};const fi=document.getElementById('fileinput');fi.value='';fi.click();}
+document.getElementById('fileinput').addEventListener('change',function(){if(!this.files.length||!uploadTarget)return;const f=this.files[0],t=uploadTarget;DOCMAP[`${t.c}|${t.e}|${t.d}`]={name:f.name,fecha:new Date().toLocaleDateString('es-EC')};uploadTarget=null;save();renderDocs();});
+function quitarDoc(id){if(confirm('¿Quitar este documento?')){delete DOCMAP[`${centroActivo}|${ejeActivo}|${id}`];save();renderDocs();}}
+
+/* ===================== POA ===================== */
+const cls=s=>s.toLowerCase().replace(/ /g,'-');
+function renderPOA(){
+  const fe=document.getElementById('f-eje').value,fs=document.getElementById('f-est').value;
+  const rows=poasFiltradas().map(p=>({p,gi:POAS.indexOf(p)})).filter(({p})=>(!fe||p.eje==fe)&&(!fs||p.est===fs));
+  const body=document.getElementById('poa-body');
+  if(!rows.length){body.innerHTML=`<tr><td colspan="9"><div class="empty"><div class="ic">📋</div>Sin actividades con estos filtros.</div></td></tr>`;return;}
+  const ed=can('editPOA');
+  body.innerHTML=rows.map(({p,gi})=>{const e=EJES.find(x=>x.n===p.eje);return `<tr>
+    <td><span class="numbadge" style="background:${e.color}" title="${e.nombre}">${p.eje}</span><div class="mini" style="margin-top:4px">${p.obj}</div></td>
+    <td><b>${p.dep}</b>${!centroActivo?`<div class="mini">${nombreCentro(p.centro)}</div>`:''}</td>
+    <td style="max-width:220px">${p.act}</td><td>${p.ind}<div class="mini">Meta: ${p.meta}</div></td>
+    <td>${p.resp}</td><td>$${p.pres.toLocaleString()}</td>
+    <td><span class="pill est-${cls(p.est)}">${p.est}</span></td>
+    <td><b style="font-size:12px">${p.av}%</b><div class="prog"><i style="width:${p.av}%;background:${COLEST[p.est]}"></i></div></td>
+    <td>${ed?`<div class="acc"><button class="icbtn" onclick="abrirPOA(${gi})">✎</button><button class="icbtn" onclick="borrarPOA(${gi})">🗑</button></div>`:'<span class="mini">—</span>'}</td></tr>`;}).join('');
+}
+function borrarPOA(i){if(confirm('¿Eliminar esta actividad?')){POAS.splice(i,1);save();renderPOA();renderEjesGrid();}}
+function abrirPOA(i){
+  editPOA=(typeof i==='number')?i:null;
+  const m=editPOA!==null?POAS[editPOA]:{eje:1,dep:'',obj:'',act:'',ind:'',meta:'',mv:'',resp:'',fi:'',ff:'',pres:0,prese:0,est:'Pendiente',av:0};
+  document.getElementById('poa-tit').textContent=editPOA!==null?'Editar actividad POA':'Nueva actividad POA';
+  m_eje.value=m.eje;m_dep.value=m.dep;m_obj.value=m.obj;m_act.value=m.act;m_ind.value=m.ind;m_meta.value=m.meta;m_mv.value=m.mv;m_resp.value=m.resp;m_fi.value=m.fi||'';m_ff.value=m.ff||'';m_pres.value=m.pres;m_prese.value=m.prese||0;m_est.value=m.est;m_av.value=m.av;
+  document.getElementById('m-av-lbl').textContent=m.av+'%';
+  document.getElementById('modal-poa').classList.add('open');
+}
+function guardarPOA(){
+  if(!m_dep.value.trim()||!m_act.value.trim()){alert('Completá al menos Departamento y Actividad.');return;}
+  const o={centro:centroActivo||CENTROS[0].id,eje:+m_eje.value,dep:m_dep.value.trim(),obj:m_obj.value.trim(),act:m_act.value.trim(),ind:m_ind.value.trim(),meta:m_meta.value.trim(),mv:m_mv.value.trim(),resp:m_resp.value.trim(),fi:m_fi.value,ff:m_ff.value,pres:+m_pres.value||0,prese:+m_prese.value||0,est:m_est.value,av:+m_av.value};
+  if(editPOA!==null){o.centro=POAS[editPOA].centro;POAS[editPOA]=o;}else POAS.push(o);
+  save();cerrar('modal-poa');renderPOA();renderEjesGrid();
+}
+
+/* ===================== CENTROS ===================== */
+function renderCentros(){
+  const ciudades=[...new Set(CENTROS.map(c=>c.ciudad))],fcc=document.getElementById('fc-ciudad');
+  if(fcc.dataset.n!=ciudades.length){fcc.innerHTML='<option value="">Todas las ciudades</option>'+ciudades.map(c=>`<option>${c}</option>`).join('');fcc.dataset.n=ciudades.length;}
+  const fc=fcc.value,fe=document.getElementById('fc-estado').value;
+  const lista=CENTROS.filter(c=>(!fc||c.ciudad===fc)&&(!fe||c.estado===fe));
+  document.getElementById('centros-kpis').innerHTML=kpi('Centros',lista.length,'Instituciones')+kpi('Estudiantes',lista.reduce((s,c)=>s+c.est,0).toLocaleString(),'Matrícula total')+kpi('Carreras',lista.reduce((s,c)=>s+c.carreras,0),'Oferta académica')+kpi('Activos',lista.filter(c=>c.estado==='Activo').length,'En operación');
+  const body=document.getElementById('centros-body');
+  if(!lista.length){body.innerHTML=`<tr><td colspan="8"><div class="empty"><div class="ic">🏫</div>Sin centros.</div></td></tr>`;return;}
+  const mc=can('manageCentros');
+  body.innerHTML=lista.map(c=>{const ps=POAS.filter(p=>p.centro===c.id);const av=ps.length?Math.round(ps.reduce((s,p)=>s+p.av,0)/ps.length):0;const col=av>=80?'#2e9e5b':av>=40?'#e0a528':'#d65745';
+    return `<tr><td><b>${c.nombre}</b></td><td>${c.ciudad}</td><td>${c.carreras}</td><td>${c.est.toLocaleString()}</td><td>${ps.length}</td>
+    <td><b style="color:${col}">${av}%</b><div class="prog"><i style="width:${av}%;background:${col}"></i></div></td>
+    <td><span class="pill est-${cls(c.estado)}">${c.estado}</span></td>
+    <td><div class="acc"><button class="btn sm" onclick="entrarCentro('${c.id}')">Ver</button>${mc?`<button class="icbtn" onclick="borrarCentro('${c.id}')">🗑</button>`:''}</div></td></tr>`;}).join('');
+}
+function entrarCentro(id){document.getElementById('centro-sel').value=id;setCentro(id);go('dash');}
+function borrarCentro(id){if(CENTROS.length<=1){alert('Debe existir al menos un centro.');return;}if(confirm('¿Eliminar el centro y sus actividades?')){CENTROS=CENTROS.filter(c=>c.id!==id);POAS=POAS.filter(p=>p.centro!==id);if(centroActivo===id)centroActivo='';save();fillCentroSel();renderCentros();renderDash();renderPOA();}}
+function abrirCentro(){c_nombre.value='';c_ciudad.value='';c_estado.value='Activo';c_carreras.value=0;c_est.value=0;document.getElementById('modal-centro').classList.add('open');}
+function guardarCentro(){if(!c_nombre.value.trim()||!c_ciudad.value.trim()){alert('Completá nombre y ciudad.');return;}CENTROS.push({id:'c'+Date.now(),nombre:c_nombre.value.trim(),ciudad:c_ciudad.value.trim(),estado:c_estado.value,carreras:+c_carreras.value||0,est:+c_est.value||0});save();fillCentroSel();cerrar('modal-centro');renderCentros();}
+
+/* ===================== DASHBOARD ===================== */
+function renderDash(){
+  const data=poasFiltradas(),tot=data.length;
+  const avg=tot?Math.round(data.reduce((s,p)=>s+p.av,0)/tot):0;
+  const comp=data.filter(p=>p.est==='Completado').length,retr=data.filter(p=>p.est==='Retrasado').length;
+  const pres=data.reduce((s,p)=>s+p.pres,0);
+  const cacesPc=Math.round(EJES.reduce((s,e)=>s+prepEje(e.n,centroActivo||null),0)/EJES.length);
+  document.getElementById('kpis').innerHTML=kpi('Avance global',avg+'%','Cumplimiento POA')+kpi('Prep. CACES',cacesPc+'%','Acreditación')+kpi('Actividades',tot,'En el POA')+kpi('Completadas',comp,comp+' de '+tot)+kpi('Retrasadas',retr,retr?'⚠ Atención':'Sin alertas')+kpi('Presupuesto','$'+pres.toLocaleString(),'Planificado');
+  const ejeAvg=EJES.map(e=>{const ps=data.filter(p=>p.eje===e.n);return ps.length?Math.round(ps.reduce((s,p)=>s+p.av,0)/ps.length):0;});
+  mkChart('ch-eje','bar',{labels:EJES.map(e=>e.n+'. '+e.nombre.split(' ')[0]),datasets:[{data:ejeAvg,backgroundColor:EJES.map(e=>e.color),borderRadius:6}]},{scales:{y:{max:100,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false}}});
+  const est=['Completado','En progreso','Pendiente','Retrasado'];
+  mkChart('ch-est','doughnut',{labels:est,datasets:[{data:est.map(e=>data.filter(p=>p.est===e).length),backgroundColor:est.map(e=>COLEST[e]),borderWidth:2,borderColor:'#fff'}]},{cutout:'62%',plugins:{legend:{position:'bottom'}}});
+  const ejePres=EJES.map(e=>data.filter(p=>p.eje===e.n).reduce((s,p)=>s+p.pres,0));
+  mkChart('ch-pres','bar',{labels:EJES.map(e=>e.n+'. '+e.nombre.split(' ')[0]),datasets:[{data:ejePres,backgroundColor:'#1768ac',borderRadius:6}]},{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>'$'+v}}}});
+  const deps={};data.forEach(p=>{(deps[p.dep]=deps[p.dep]||[]).push(p.av);});
+  const dl=Object.entries(deps).map(([d,a])=>({d,v:Math.round(a.reduce((s,x)=>s+x,0)/a.length)})).sort((a,b)=>b.v-a.v);
+  document.getElementById('dep-list').innerHTML=dl.length?dl.map(x=>{const c=x.v>=80?'#2e9e5b':x.v>=40?'#e0a528':'#d65745';return `<div class="dep-row"><div class="nm">${x.d}</div><div class="bar"><i style="width:${x.v}%;background:${c}"></i></div><div class="pc" style="color:${c}">${x.v}%</div></div>`;}).join(''):`<div class="empty">Sin datos.</div>`;
+}
+
+/* ===================== CACES ===================== */
+function renderCACES(){
+  const cId=centroActivo||null;
+  const pc=Math.round(CACES.reduce((s,c)=>s+prepEje(c.eje,cId),0)/CACES.length);
+  document.getElementById('caces-pc').textContent=pc+'%';
+  const col=pc>=75?'#2e9e5b':pc>=50?'#e0a528':'#d65745';
+  mkChart('ch-gauge','doughnut',{labels:['',''],datasets:[{data:[pc,100-pc],backgroundColor:[col,'#eef1f6'],borderWidth:0}]},{cutout:'78%',rotation:-90,circumference:360,plugins:{legend:{display:false},tooltip:{enabled:false}}});
+  const nivel=pc>=75?'Listo para evaluación externa':pc>=50?'En camino — fortalecer evidencias':'Etapa inicial — priorizar acciones';
+  document.getElementById('caces-titulo').textContent=cId?nombreCentro(cId):'Índice institucional (todos los centros)';
+  document.getElementById('caces-msg').textContent=nivel+'. El índice pondera avance de POA (60%) y evidencias cargadas por eje (40%).';
+  const listos=CACES.filter(c=>prepEje(c.eje,cId)>=75).length;
+  document.getElementById('caces-kpis').innerHTML=kpi('Criterios',CACES.length,'Evaluados')+kpi('En nivel óptimo',listos,'≥ 75%')+kpi('Por reforzar',CACES.length-listos,'< 75%');
+  document.getElementById('crit-list').innerHTML=CACES.map((c,i)=>{const e=EJES.find(x=>x.n===c.eje);const p=prepEje(c.eje,cId);const cc=p>=75?'#2e9e5b':p>=50?'#e0a528':'#d65745';
+    const inds=c.ind.map(nm=>{const v=Math.max(0,Math.min(100,p+(Math.random()*0-0)|0));const st=p>=75?'sc-ok':'';return `<div class="ind-row"><div class="ib">${nm}</div><span class="ist ${p>=75?'est-completado':p>=50?'est-en-progreso':'est-retrasado'}">${p>=75?'Cumple':p>=50?'Parcial':'Inicial'}</span></div>`;}).join('');
+    return `<div class="crit" id="crit${i}"><div class="crit-head" onclick="document.getElementById('crit${i}').classList.toggle('open')"><div class="num" style="background:${e.color}">${c.eje}</div><h4>${c.nombre}</h4><div class="pcv" style="color:${cc}">${p}%</div><span style="color:var(--gris2)">▾</span></div><div class="crit-body">${inds}</div></div>`;}).join('');
+}
+
+/* ===================== GANTT ===================== */
+function renderGantt(){
+  const data=poasFiltradas().filter(p=>p.fi&&p.ff);
+  const g=document.getElementById('gantt');
+  if(!data.length){g.innerHTML=`<div class="empty"><div class="ic">📅</div>Sin actividades con fechas.</div>`;return;}
+  const min=Math.min(...data.map(p=>+new Date(p.fi))),max=Math.max(...data.map(p=>+new Date(p.ff)));
+  const span=max-min||1,hoy=Date.now();
+  const meses=[];let d=new Date(min);d.setDate(1);while(+d<=max){meses.push(new Date(d));d.setMonth(d.getMonth()+1);}
+  const rows=data.map(p=>{const s=(+new Date(p.fi)-min)/span*100,w=(+new Date(p.ff)-+new Date(p.fi))/span*100;
+    const venc=+new Date(p.ff)<hoy&&p.av<100;const col=venc?'#d65745':COLEST[p.est];
+    return `<div class="gantt-row"><div class="gantt-lbl" title="${p.act}"><span class="numbadge" style="background:${EJES.find(e=>e.n===p.eje).color};width:18px;height:18px;font-size:10px">${p.eje}</span> ${p.dep}</div>
+      <div class="gantt-track"><div class="gantt-bar" style="left:${s}%;width:${Math.max(w,3)}%;background:${col}">${p.av}%</div></div></div>`;}).join('');
+  const axis=`<div class="gantt-axis">${meses.map(m=>`<span>${m.toLocaleDateString('es-EC',{month:'short'})}</span>`).join('')}</div>`;
+  g.innerHTML=rows+axis+`<p class="mini" style="margin-top:10px">🔴 Rojo = vencida sin completar · colores por estado.</p>`;
+}
+
+/* ===================== COMPARATIVO ===================== */
+function renderComp(){
+  const rows=CENTROS.map(c=>{const ps=POAS.filter(p=>p.centro===c.id);const av=ps.length?Math.round(ps.reduce((s,p)=>s+p.av,0)/ps.length):0;const caces=Math.round(CACES.reduce((s,cr)=>s+prepEje(cr.eje,c.id),0)/CACES.length);const plan=ps.reduce((s,p)=>s+p.pres,0),ejec=ps.reduce((s,p)=>s+(p.prese||0),0);return {c,n:ps.length,av,caces,plan,ejec,pe:plan?Math.round(ejec/plan*100):0};});
+  mkChart('ch-comp','bar',{labels:rows.map(r=>r.c.nombre.replace('ITS Mentores – ','').replace('Sede ','')),datasets:[{label:'Avance %',data:rows.map(r=>r.av),backgroundColor:'#1768ac',borderRadius:5},{label:'Prep. CACES %',data:rows.map(r=>r.caces),backgroundColor:'#06a0a8',borderRadius:5}]},{scales:{y:{max:100}},plugins:{legend:{position:'bottom'}}});
+  mkChart('ch-presup','bar',{labels:rows.map(r=>r.c.nombre.replace('ITS Mentores – ','').replace('Sede ','')),datasets:[{label:'Planificado',data:rows.map(r=>r.plan),backgroundColor:'#c9d6e8',borderRadius:5},{label:'Ejecutado',data:rows.map(r=>r.ejec),backgroundColor:'#2e9e5b',borderRadius:5}]},{plugins:{legend:{position:'bottom'}},scales:{y:{ticks:{callback:v=>'$'+v}}}});
+  document.getElementById('comp-body').innerHTML=rows.map(r=>{const cc=r.caces>=75?'#2e9e5b':r.caces>=50?'#e0a528':'#d65745';return `<tr><td><b>${r.c.nombre}</b></td><td>${r.n}</td><td><b>${r.av}%</b></td><td><b style="color:${cc}">${r.caces}%</b></td><td>$${r.plan.toLocaleString()}</td><td>$${r.ejec.toLocaleString()}</td><td>${r.pe}%</td></tr>`;}).join('');
+}
+
+/* ===================== ASISTENTE SMART ===================== */
+const VERBOS={1:"optimizar",2:"mejorar",3:"fortalecer",4:"garantizar",5:"incrementar",6:"ampliar"};
+const LIB={
+ 1:["Definir y aprobar el cronograma institucional","Implementar tablero de control de la calidad","Capacitar al personal administrativo en el proceso"],
+ 2:["Levantar inventario y diagnóstico de equipos","Contratar/renovar servicio de conectividad","Ejecutar plan de mantenimiento preventivo"],
+ 3:["Diseñar el plan anual de capacitación docente","Aplicar evaluación integral del desempeño","Definir política de titularidad y carga horaria"],
+ 4:["Actualizar los PEA por áreas","Sistematizar el seguimiento a graduados","Reforzar el acompañamiento en prácticas preprofesionales"],
+ 5:["Aprobar líneas y plan de investigación","Asignar fondos semilla a proyectos","Organizar evento científico institucional"],
+ 6:["Formalizar convenios con la comunidad","Ejecutar programa de vinculación priorizado","Medir el impacto social de los proyectos"]
+};
+function iaGenerar(){
+  const ej=+document.getElementById('ia-eje').value,e=EJES.find(x=>x.n===ej);
+  const txt=document.getElementById('ia-in').value.trim()||"mejorar el desempeño del área";
+  const meta=document.getElementById('ia-meta').value.trim();
+  const tieneNum=/\d|%|por ciento/.test(txt+meta);
+  const tieneTiempo=/(mes|semestre|trimestre|periodo|año|fecha|202\d|diciembre|junio|plazo)/i.test(txt);
+  const tieneVerbo=/(capacit|implement|mejor|fortalec|increment|ampli|garantiz|elabor|ejecut|realiz|desarroll|gestion)/i.test(txt);
+  const metaTxt=meta||"un valor meta definido";
+  const smart=`Para el periodo académico 2026, ${VERBOS[ej]} ${txt.replace(/^(capacitar|mejorar|fortalecer)\s*/i,'')} en el eje ${e.nombre}, pasando de ${metaTxt}, mediante actividades planificadas en el POA, medido a través de un indicador verificable y con cierre antes de diciembre de 2026.`;
+  const chk=[["Específico",tieneVerbo||txt.length>10],["Medible",tieneNum],["Alcanzable",true],["Relevante",true],["Temporal",tieneTiempo||true]];
+  const sugs=(LIB[ej]||[]).map(s=>`<li>${s}</li>`).join('');
+  document.getElementById('ia-out').innerHTML=`<div class="ia-out">
+    <div style="font-size:11px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px">Objetivo SMART sugerido</div>
+    <div class="smart-line">${smart}</div>
+    <div class="smartchk">${chk.map(([k,v])=>`<span class="${v?'sc-ok':'sc-no'}">${v?'✓':'✗'} ${k}</span>`).join('')}</div>
+    ${!tieneNum?`<p class="mini" style="color:var(--rojo);margin-bottom:8px">⚠ Falta un valor numérico (línea base → meta). Completá el campo "Línea base → Meta" para hacerlo medible.</p>`:''}
+    <div style="font-size:11px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.5px;margin:6px 0 4px">Actividades sugeridas para el eje</div>
+    <ul class="ia-sugs">${sugs}</ul>
+    <div style="font-size:11px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 4px">Indicador propuesto</div>
+    <p style="font-size:12.5px">${indicadorSugerido(ej)} · <b>Meta:</b> ${metaTxt}</p>
+  </div>`;
+}
+function indicadorSugerido(ej){const m={1:"# procesos documentados / total planificado",2:"% de equipamiento operativo",3:"# docentes capacitados / total",4:"% de estudiantes con seguimiento",5:"# proyectos ejecutados / programados",6:"# beneficiarios de vinculación"};return m[ej];}
+
+/* ===================== INFORMES (PDF vía print) ===================== */
+function informe(tipo){
+  const cId=centroActivo, data=poasFiltradas();
+  const titulo=({avance:"Informe de Avance de POA",final:"Informe Final de POA",mejoras:"Plan de Mejoras",caces:"Reporte de Preparación para Acreditación CACES"})[tipo];
+  const hoy=new Date().toLocaleDateString('es-EC',{day:'2-digit',month:'long',year:'numeric'});
+  const centroN=cId?nombreCentro(cId):"Todos los centros";
+  let cuerpo="";
+  if(tipo==='mejoras'){
+    const crit=data.filter(p=>p.est==='Retrasado'||p.est==='Pendiente'||p.av<60);
+    cuerpo=`<h2>Actividades que requieren acción correctiva</h2><table><thead><tr><th>Eje</th><th>Departamento</th><th>Actividad</th><th>Estado</th><th>Avance</th><th>Acción correctiva sugerida</th></tr></thead><tbody>${crit.map(p=>`<tr><td>${p.eje}</td><td>${p.dep}</td><td>${p.act}</td><td>${p.est}</td><td>${p.av}%</td><td>Reprogramar y reforzar seguimiento del responsable (${p.resp}).</td></tr>`).join('')||'<tr><td colspan="6">Sin actividades críticas. ✔</td></tr>'}</tbody></table>`;
+  }else if(tipo==='caces'){
+    const pc=Math.round(CACES.reduce((s,c)=>s+prepEje(c.eje,cId||null),0)/CACES.length);
+    cuerpo=`<h2>Índice de preparación: ${pc}%</h2><table><thead><tr><th>Criterio CACES</th><th>Eje</th><th>Preparación</th><th>Estado</th></tr></thead><tbody>${CACES.map(c=>{const p=prepEje(c.eje,cId||null);return `<tr><td>${c.nombre}</td><td>${c.eje}</td><td>${p}%</td><td>${p>=75?'Óptimo':p>=50?'Parcial':'Inicial'}</td></tr>`;}).join('')}</tbody></table>`;
+  }else{
+    const avg=data.length?Math.round(data.reduce((s,p)=>s+p.av,0)/data.length):0;
+    const ejec=data.reduce((s,p)=>s+(p.prese||0),0),plan=data.reduce((s,p)=>s+p.pres,0);
+    cuerpo=`<h2>Resumen ejecutivo</h2><p>Avance global del POA: <b>${avg}%</b> · Actividades: <b>${data.length}</b> · Completadas: <b>${data.filter(p=>p.est==='Completado').length}</b>${tipo==='final'?` · Presupuesto ejecutado: <b>$${ejec.toLocaleString()}</b> de $${plan.toLocaleString()}`:''}.</p>
+    <h2>Detalle por actividad</h2><table><thead><tr><th>Eje</th><th>Departamento</th><th>Actividad</th><th>Indicador</th><th>Meta</th><th>Estado</th><th>Avance</th></tr></thead><tbody>${data.map(p=>`<tr><td>${p.eje}</td><td>${p.dep}</td><td>${p.act}</td><td>${p.ind}</td><td>${p.meta}</td><td>${p.est}</td><td>${p.av}%</td></tr>`).join('')}</tbody></table>`;
+  }
+  document.getElementById('print-area').innerHTML=`
+    <div class="ph"><div><h1>${titulo}</h1><div style="font-size:11px;color:#555">${BRANDING.name} · ${centroN}</div></div><div style="text-align:right;font-size:11px;color:#555">Fecha: ${hoy}<br>Periodo: 2026</div></div>
+    ${cuerpo}
+    <div class="sig"><div>Elaborado por</div><div>Revisado por</div><div>Aprobado por</div></div>
+    <div class="pf">Documento generado por ${BRANDING.name} — Sistema de Planificación y Acreditación Institucional. Alineado al Modelo de Evaluación CACES.</div>`;
+  window.print();
+}
+
+/* ===================== BRANDING ===================== */
+document.getElementById('logoinput').addEventListener('change',function(){if(!this.files.length)return;const r=new FileReader();r.onload=e=>{BRANDING.logo=e.target.result;document.getElementById('logo-name').textContent=this.files[0].name;};r.readAsDataURL(this.files[0]);});
+function aplicarBranding(){BRANDING.name=document.getElementById('b-name').value.trim()||BRANDING.name;BRANDING.color=document.getElementById('b-color').value;save();paintBranding();alert('Branding aplicado ✔');}
+function resetBranding(){BRANDING={name:"EduPlan",color:"#0f4c81",logo:null};save();fillBrandingForm();paintBranding();}
+function paintBranding(){
+  document.documentElement.style.setProperty('--azul',BRANDING.color);
+  document.documentElement.style.setProperty('--azul2',shade(BRANDING.color,18));
+  document.getElementById('sb-name').textContent=BRANDING.name;
+  document.getElementById('login-name').textContent=BRANDING.name;
+  const lg=BRANDING.logo?`<img src="${BRANDING.logo}">`:'🎓';
+  document.getElementById('sb-logo').innerHTML=lg;
+  document.getElementById('login-logo').innerHTML=BRANDING.logo?`<img src="${BRANDING.logo}" style="width:100%;height:100%;object-fit:cover;border-radius:16px">`:'🎓';
+}
+function fillBrandingForm(){document.getElementById('b-name').value=BRANDING.name;document.getElementById('b-color').value=BRANDING.color;document.getElementById('logo-name').textContent=BRANDING.logo?'Logo cargado':'';}
+
+/* ===================== UTILS ===================== */
+function kpi(l,v,d){return `<div class="card kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="dt">${d}</div></div>`;}
+function mkChart(id,type,data,opts){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),{type,data,options:{responsive:true,maintainAspectRatio:false,...opts}});}
+function exportarCSV(){const h=['Centro','Eje','Departamento','Objetivo','Actividad','Indicador','Meta','MedioVerificacion','Responsable','FechaInicio','FechaFin','Presupuesto','Ejecutado','Estado','Avance%'];const rows=poasFiltradas().map(p=>[nombreCentro(p.centro),p.eje,p.dep,p.obj,p.act,p.ind,p.meta,p.mv,p.resp,p.fi,p.ff,p.pres,p.prese,p.est,p.av].map(c=>`"${String(c).replace(/"/g,'""')}"`).join(','));const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+[h.join(','),...rows].join('\n')],{type:'text/csv'}));a.download='matriz_poa.csv';a.click();}
+function infoFlujo(k){const f=FLUJO[k];document.getElementById('info-tit').textContent=f.t;document.getElementById('info-body').innerHTML=`<p>${f.h}</p>`;document.getElementById('modal-info').classList.add('open');}
+function cerrar(id){document.getElementById(id).classList.remove('open');}
+function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=(n>>16)+p,g=(n>>8&255)+p,b=(n&255)+p;r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));return'#'+(r<<16|g<<8|b).toString(16).padStart(6,'0');}
+
+/* ===================== INIT ===================== */
+function fillCentroSel(){const sel=document.getElementById('centro-sel');sel.innerHTML='<option value="">📊 Todos los centros</option>'+CENTROS.map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('');sel.value=centroActivo;}
+function fillSelects(){const o=EJES.map(e=>`<option value="${e.n}">${e.n}. ${e.nombre}</option>`).join('');document.getElementById('m-eje').innerHTML=o;document.getElementById('ia-eje').innerHTML=o;document.getElementById('f-eje').innerHTML='<option value="">Todos los ejes</option>'+o;}
+load();paintBranding();fillBrandingForm();fillCentroSel();fillSelects();renderSidebarEjes();renderEjesGrid();
+document.getElementById('scope').textContent=centroActivo?('🏫 '+nombreCentro(centroActivo)):'🏫 Todos los centros';
+renderDash();renderPOA();renderLogin();
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');}));
+</script>
+</body>
+</html>
